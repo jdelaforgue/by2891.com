@@ -525,34 +525,44 @@ body[data-view="music"] .collage{opacity:1; visibility:visible; transition:opaci
     if (rate <= CHOP_BELOW && !nextChop) nextChop = performance.now() + 2500;
   });
   ['pointerdown', 'touchstart'].forEach(t => pitchBox.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  // a chop lands on the beat: wait for the next beat line in the song, then jump back exactly 1 or 2 beats
-  // (sometimes twice), so the repeat starts on a beat and the groove never slips. bpm/beat0 come from an offline beat analysis.
+  // Chops, modeled on five chopped & screwed tracks: most chops run back a whole bar on a bar line and often
+  // repeat it once or twice; some run back two bars; some are quick half-beat stutters. They come in bursts with
+  // long stretches of plain screw in between. bpm/beat0 come from an offline beat analysis of each song.
   let chopping = false;
+  function pick(weights) { let r = Math.random(), k; for (k in weights) { if ((r -= weights[k]) < 0) return k; } return k; }
+  function dipAndJump(d, back) {           // a 12 ms dip in volume hides the seam, then jump back exactly `back` seconds
+    const k = decks.indexOf(d), g = gains[k] && gains[k].gain;
+    if (g) { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .012); g.linearRampToValueAtTime(1, t + .045); }
+    setTimeout(() => { if (d === audio && !d.paused) d.currentTime = Math.max(0, d.currentTime - back); }, g ? 12 : 0);
+  }
   function chopOnBeat() {
     const d = audio, p = PIECES[current];
-    if (!p || !p.bpm) return;
-    const beat = 60 / p.bpm, t = d.currentTime;
-    const nextBeat = p.beat0 + Math.ceil((t - p.beat0 + .02) / beat) * beat;    // media time of the next beat
-    const beats = Math.random() < .3 ? 2 : 1, repeats = Math.random() < .45 ? 2 : 1;
+    if (!p || !p.bpm) return 8000;
+    const beat = 60 / p.bpm, bar = beat * 4, t = d.currentTime;
+    const kind = pick({ bar: .5, stutter: .3, run: .2 });
+    const grid = kind === 'stutter' ? beat : bar;                      // stutters start on any beat, the rest on a bar line
+    const back = kind === 'stutter' ? beat / 2 : kind === 'run' ? bar * 2 : bar;
+    const repeats = kind === 'run' ? 1 : kind === 'stutter' ? (Math.random() < .5 ? 2 : 3) : pick({ 1: .5, 2: .35, 3: .15 }) | 0;
+    const target = p.beat0 + Math.ceil((t - p.beat0 + .02) / grid) * grid;  // the line the chop lands on, in song time
+    const lead = .012 * rate;                                          // start the dip just before the line
     chopping = true;
-    let done = 0, target = nextBeat;
+    let done = 0;
     (function wait() {
       if (d !== audio || d.paused || fading || rate > CHOP_BELOW) { chopping = false; return; }
-      if (d.currentTime >= target - .008) {
-        const late = d.currentTime - target;                         // keep whatever we overshot so the phase stays exact
-        d.currentTime = target - beats * beat + Math.max(0, late);
-        if (++done < repeats) { setTimeout(wait, 8); return; }   // same beat line again: repeat the chop
-        chopping = false; return;
+      if (d.currentTime >= target - lead) {
+        dipAndJump(d, back);
+        if (++done < repeats) { setTimeout(wait, 60); return; }        // play the same piece again, then chop on the line again
+        setTimeout(() => { chopping = false; }, 60); return;
       }
-      setTimeout(wait, 8);
+      setTimeout(wait, 5);
     })();
+    return kind === 'stutter' ? 6000 + Math.random() * 8000 : 12000 + Math.random() * 16000;   // rest before the next chop
   }
   setInterval(() => {
     if (rate > CHOP_BELOW || fading || audio.paused || chopping || !isFinite(audio.duration)) { if (rate > CHOP_BELOW) nextChop = 0; return; }
     const now = performance.now();
     if (now < nextChop) return;
-    chopOnBeat();
-    nextChop = now + 3500 + Math.random() * 4500;
+    nextChop = now + chopOnBeat();
   }, 200);
 
   /* ----- pointer: tap anywhere on the wall; tap or swipe the top of the pile ----- */
