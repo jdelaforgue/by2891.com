@@ -195,6 +195,15 @@ body[data-view="music"] .collage{opacity:1; visibility:visible; transition:opaci
 .pitch.slow output{color:#e0e0e0}
 .pitch.chop output{color:#ff8a8a}
 
+/* lean: in chopped & screwed mode the whole site takes a purple tint */
+.lean{
+  position:fixed!important; inset:0; z-index:1000!important; pointer-events:none; opacity:0; transition:opacity 1.2s ease;
+  background:radial-gradient(ellipse at 50% 40%, #8a3fd1 0%, #5b1f9a 55%, #2a0b4d 100%);
+  mix-blend-mode:color;
+}
+.lean::after{content:""; position:absolute; inset:0; background:rgba(70,20,120,.18); mix-blend-mode:screen}
+body.screwed .lean{opacity:1}
+
 .hint{
   position:absolute; left:0; right:0; bottom:calc(1.25rem + env(safe-area-inset-bottom,0px)); text-align:center;
   color:#6d6d6d; font-size:.85rem; pointer-events:none; transition:opacity .6s ease; z-index:150;
@@ -280,6 +289,7 @@ body[data-view="music"] .collage{opacity:1; visibility:visible; transition:opaci
   </div>
   <p class="hint" data-hint>Tap to play. Swipe left for the next one, right to go back.</p>
 </section>
+<div class="lean" aria-hidden="true"></div>
 <audio data-audio preload="none"></audio>
 <audio data-audio2 preload="none"></audio>
 
@@ -522,6 +532,7 @@ body[data-view="music"] .collage{opacity:1; visibility:visible; transition:opaci
     pitchOut.textContent = rate >= .999 ? '0%' : `−${Math.round((1 - rate) * 100)}%`;
     pitchBox.classList.toggle('slow', rate < .999);
     pitchBox.classList.toggle('chop', rate <= CHOP_BELOW);
+    document.body.classList.toggle('screwed', rate <= CHOP_BELOW);
     if (rate <= CHOP_BELOW && !nextChop) nextChop = performance.now() + 2500;
   });
   ['pointerdown', 'touchstart'].forEach(t => pitchBox.addEventListener(t, e => e.stopPropagation(), { passive: true }));
