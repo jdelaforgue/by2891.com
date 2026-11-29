@@ -182,14 +182,14 @@ body[data-view="music"].deck-on .collage{opacity:0; visibility:hidden; transitio
 }
 .platter-wrap{position:relative; width:var(--S); height:var(--S); grid-row:2; grid-column:1}
 /* waveform: a zoomed strip that scrolls past a fixed playhead, and a full-song overview you can tap to jump */
-.waves{grid-row:1; grid-column:1 / -1; display:grid; gap:.4rem; margin-top:.4rem}
+.waves{grid-row:1; grid-column:1 / -1; display:grid; gap:.4rem; margin-top:.4rem; pointer-events:none}
 .wave-zoom{position:relative; height:4.2rem; border-radius:4px; background:#070707; box-shadow:inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,.05); overflow:hidden}
-.wave-over{position:relative; height:1.6rem; border-radius:3px; background:#070707; box-shadow:inset 0 1px 3px #000; cursor:pointer; touch-action:none}
+.wave-over{position:relative; height:1.6rem; border-radius:3px; background:#070707; box-shadow:inset 0 1px 3px #000; pointer-events:none}
 .waves canvas{position:absolute; inset:0; width:100%; height:100%}
 .wave-zoom::after{content:""; position:absolute; left:50%; top:0; bottom:0; width:2px; translate:-50% 0; background:#ff4d3d; box-shadow:0 0 6px rgba(255,77,61,.8)}  /* playhead */
 .wave-time{position:absolute; right:.4rem; top:.25rem; font-size:.68rem; color:#8a8a8a; font-variant-numeric:tabular-nums; pointer-events:none; z-index:1}
 .platter{
-  position:absolute; inset:0; border-radius:50%;
+  position:absolute; inset:0; z-index:0; border-radius:50%;
   background:
     radial-gradient(circle closest-side, transparent 0 93.2%, #2a2a2a 93.4% 94.8%, transparent 95%),
     repeating-conic-gradient(#9d9d9d 0 1deg, #3b3b3b 1deg 2.5deg),
@@ -199,7 +199,7 @@ body[data-view="music"].deck-on .collage{opacity:0; visibility:hidden; transitio
 }
 .platter::after{content:""; position:absolute; inset:5.6%; border-radius:50%; background:#0b0b0b}   /* rubber mat under the record */
 .record{
-  position:absolute; inset:6%; border-radius:50%; touch-action:none; cursor:grab;
+  position:absolute; inset:6%; z-index:2; border-radius:50%; touch-action:none; cursor:grab;
   background:
     radial-gradient(circle closest-side, transparent 0 68%, #070707 68.6% 72%, transparent 72.4%, transparent 97%, #070707 97.5%),
     repeating-radial-gradient(circle closest-side, #0c0c0c 0 1.1px, #171717 1.1px 2.4px),
@@ -213,11 +213,11 @@ body[data-view="music"].deck-on .collage{opacity:0; visibility:hidden; transitio
 .spindle{position:absolute; left:50%; top:50%; width:3.2%; height:3.2%; translate:-50% -50%; border-radius:50%;
   background:radial-gradient(circle at 35% 35%, #fff, #9a9a9a 55%, #444); box-shadow:0 1px 2px rgba(0,0,0,.8)}
 .sheen{ /* light on the vinyl stays put while the record turns under it */
-  position:absolute; inset:6%; border-radius:50%; pointer-events:none;
+  position:absolute; inset:6%; z-index:3; border-radius:50%; pointer-events:none;
   background:conic-gradient(from 20deg, transparent 0 8%, rgba(255,255,255,.10) 12%, transparent 17% 52%, rgba(255,255,255,.07) 57%, transparent 62%);
   -webkit-mask:radial-gradient(circle closest-side, transparent 0 69%, #000 70%); mask:radial-gradient(circle closest-side, transparent 0 69%, #000 70%);
 }
-.arm{position:absolute; inset:0; overflow:visible; pointer-events:none; filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+.arm{position:absolute; inset:0; z-index:4; overflow:visible; pointer-events:none; filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
 .arm g.swing{transition:transform .9s cubic-bezier(.3,.7,.2,1)}
 .deck-title{
   position:absolute; left:-.6rem; top:-.5rem; z-index:5; max-width:70%;
@@ -381,7 +381,7 @@ body.screwed .lean{opacity:1}
     <button class="crate" type="button" data-crate>Crate</button>
     <div class="waves">
       <div class="wave-zoom"><canvas data-wzoom></canvas><span class="wave-time" data-wtime></span></div>
-      <div class="wave-over" data-wover role="slider" tabindex="0" aria-label="Song position: tap to jump" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><canvas data-wovercv></canvas></div>
+      <div class="wave-over" data-wover aria-hidden="true"><canvas data-wovercv></canvas></div>
     </div>
     <div class="platter-wrap">
       <div class="deck-title" data-dtitle></div>
@@ -649,7 +649,7 @@ body.screwed .lean{opacity:1}
         const gain = ctx.createGain(); node.connect(gain).connect(fxHP);
         const d = { node, gain, pos: 0, rate: 0, dur: 0, piece: -1 };
         node.port.onmessage = e => {
-          if (e.data.t === 'pos') { d.pos = e.data.p; d.rate = e.data.r; }
+          if (e.data.t === 'pos') { d.pos = e.data.p; d.rate = e.data.r; d.at = performance.now(); }
           else if (e.data.t === 'end' && k === active && !xf) { motorOn = false; setTarget(k, 0, .05); sync(); }
         };
         return d;
@@ -881,11 +881,11 @@ body.screwed .lean{opacity:1}
     const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; return true; } return false; };
   const mmss = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  function drawWaves(d) {
+  function drawWaves(d, pos) {
     if (!d.peaks || !document.body.classList.contains('deck-on')) return;
     fit(wz); const g = wz.getContext('2d'), W = wz.width, H = wz.height, mid = H / 2;
     g.clearRect(0, 0, W, H);
-    const pxs = W / ZOOM_SEC, t0 = d.pos - ZOOM_SEC / 2, p = PIECES[d.piece];
+    const pxs = W / ZOOM_SEC, t0 = pos - ZOOM_SEC / 2, p = PIECES[d.piece];
     if (p && p.bpm) {                                    // beat lines; every 4th brighter
       const beat = 60 / p.bpm, first = Math.ceil((t0 - p.beat0) / beat);
       for (let n = first; ; n++) {
@@ -898,7 +898,7 @@ body.screwed .lean{opacity:1}
       const b = Math.floor(t * PPS), v = d.peaks[b] || 0, h = Math.max(1, v * mid * .92);
       g.fillStyle = x < W / 2 ? '#6d6d6d' : '#e6e6e6'; g.fillRect(x, mid - h, 1, h * 2);
     }
-    wtime.textContent = `${mmss(Math.max(0, d.pos))} / ${mmss(d.dur)}`;
+    wtime.textContent = `${mmss(Math.max(0, pos))} / ${mmss(d.dur)}`;
     // overview: redraw the shape only when the record or size changes, then paint progress over it
     const resized = fit(wo), og = wo.getContext('2d'), OW = wo.width, OH = wo.height, key = d.piece + ':' + OW;
     if (resized || key !== overKey) { overKey = key; wo._shape = null; }
@@ -911,30 +911,12 @@ body.screwed .lean{opacity:1}
       }
       wo._shape = c;
     }
-    const px = Math.round(Math.min(1, d.pos / d.dur) * OW);
+    const px = Math.round(Math.min(1, pos / d.dur) * OW);
     og.clearRect(0, 0, OW, OH);
     og.globalAlpha = .55; og.drawImage(wo._shape, 0, 0);
     og.globalAlpha = 1; og.save(); og.beginPath(); og.rect(0, 0, px, OH); og.clip(); og.filter = 'brightness(.5)'; og.drawImage(wo._shape, 0, 0); og.restore(); og.filter = 'none';
     og.fillStyle = '#ff4d3d'; og.fillRect(px - 1, 0, 2, OH);
-    wover.setAttribute('aria-valuenow', Math.round(d.pos / d.dur * 100));
   }
-  (function overview() {                  // tap or drag the overview to jump
-    let down = false;
-    const jump = e => {
-      const d = decks[active]; if (!d || !d.dur || grabbing) return;
-      const r = wover.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-      d.node.port.postMessage({ t: 'seek', v: f * d.dur }); d.pos = f * d.dur;
-      if (xf) endXfade();
-    };
-    wover.addEventListener('pointerdown', e => { down = true; wover.setPointerCapture(e.pointerId); jump(e); });
-    wover.addEventListener('pointermove', e => { if (down) jump(e); });
-    wover.addEventListener('pointerup', () => { down = false; });
-    wover.addEventListener('keydown', e => {
-      const d = decks[active]; if (!d || !d.dur) return;
-      const step = e.shiftKey ? 15 : 5;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { d.node.port.postMessage({ t: 'seek', v: Math.max(0, Math.min(d.dur, d.pos + (e.key === 'ArrowRight' ? step : -step))) }); e.preventDefault(); }
-    });
-  })();
 
   /* drawing: the record turns with the music, the platter with the motor, the arm tracks the groove */
   let platterA = 0, platterRate = 0, lastFrame = performance.now();
@@ -945,11 +927,13 @@ body.screwed .lean{opacity:1}
     platterA = (platterA + platterRate * RPS * 360 * dt) % 360;
     platterEl.style.transform = `rotate(${platterA}deg)`;
     if (d && d.piece >= 0) {
-      recordEl.style.transform = `rotate(${(d.pos * RPS * 360) % 360}deg)`;
-      const f = d.dur ? Math.min(1, d.pos / d.dur) : 0;
+      // where the needle is right now: last report from the audio thread plus how far it has turned since
+      const pos = Math.max(0, Math.min(d.dur || 0, d.pos + (d.at ? d.rate * Math.min(.05, (now - d.at) / 1000) : 0)));
+      recordEl.style.transform = `rotate(${(pos * RPS * 360) % 360}deg)`;
+      const f = d.dur ? Math.min(1, pos / d.dur) : 0;
       armEl.style.transform = `rotate(${ARM_OUT + (ARM_IN - ARM_OUT) * f}deg)`;
       recordEl.setAttribute('aria-valuenow', Math.round(f * 100));
-      drawWaves(d);
+      drawWaves(d, pos);
       maybeXfade();
     } else if (current < 0) {
       armEl.style.transform = `rotate(${ARM_REST}deg)`;
