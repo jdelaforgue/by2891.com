@@ -159,41 +159,123 @@ body[data-view="music"] .collage{opacity:1; visibility:visible; transition:opaci
 .label{text-align:left; font-family:inherit; border:0}
 .x{display:inline-grid; place-items:center; width:1.05em; height:1.05em; margin-left:.4em; vertical-align:.08em;
   border-radius:.18em; background:#000; color:#f2f2f2; font-size:.62em; font-weight:700; line-height:1}
-/* turntable pitch fader: right = normal speed, slide left to slow down (chopped & screwed) */
-.pitch{
-  position:absolute; z-index:160; top:calc(.6rem + env(safe-area-inset-top,0px)); left:50%; transform:translateX(-50%);
-  width:min(26rem, calc(100vw - 9.5rem)); display:grid; grid-template-columns:1fr auto; align-items:center; gap:.75rem;
-  padding:.45rem .9rem .5rem; border-radius:6px; background:rgba(14,14,14,.82);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 8px 24px rgba(0,0,0,.55);
-  -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); touch-action:none;
+
+/* ---------- turntable ----------
+   One deck, Technics-style: plinth, platter with strobe dots, a record whose center label is the collage photo,
+   a tonearm that tracks the song, start/stop, a center-detent tempo fader and two effect knobs. */
+.deck{
+  position:fixed; inset:0; z-index:3; display:grid; place-items:center;
+  padding-block:calc(3.75rem + env(safe-area-inset-top,0px)) calc(1rem + env(safe-area-inset-bottom,0px));
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+  opacity:0; visibility:hidden; transition:opacity .5s ease, visibility 0s linear .5s;
+  --S:min(calc(100vh - 9.5rem), calc(100vw - 15rem), 620px);           /* platter size */
 }
-@media (max-width:560px){.pitch{left:auto; right:max(12px, env(safe-area-inset-right,0px)); transform:none; width:calc(100vw - 7.5rem); padding-inline:.7rem; gap:.5rem}}
-.pitch-track{position:relative; height:2.1rem}
-.pitch-track::before{ /* tick marks like the printed scale on a deck */
-  content:""; position:absolute; left:10px; right:10px; top:2px; height:6px;
-  background:repeating-linear-gradient(to right, rgba(255,255,255,.35) 0 1px, transparent 1px calc(10% - .1px));
+body[data-view="music"].deck-on .deck{opacity:1; visibility:visible; transition:opacity .6s ease .15s, visibility 0s}
+body[data-view="music"].deck-on .collage{opacity:0; visibility:hidden; transition:opacity .4s ease, visibility 0s linear .4s}
+.plinth{
+  position:relative; display:grid; grid-template-columns:var(--S) 6.5rem; grid-template-rows:var(--S) auto; gap:1.25rem 1.75rem;
+  padding:1.4rem 1.6rem 1.2rem 1.4rem; border-radius:14px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 3px),
+    linear-gradient(160deg, #202020, #121212 60%, #0c0c0c);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07), inset 0 -1px 0 rgba(0,0,0,.6), 0 30px 80px rgba(0,0,0,.65), 0 0 0 1px rgba(0,0,0,.6);
 }
-.pitch-track::after{content:""; position:absolute; right:9px; top:0; width:2px; height:10px; background:#f2f2f2}  /* zero mark */
-.pitch input{
-  position:absolute; inset:auto 0 0 0; width:100%; height:1.4rem; margin:0; background:none; -webkit-appearance:none; appearance:none; cursor:pointer;
+.platter-wrap{position:relative; width:var(--S); height:var(--S); grid-row:1; grid-column:1}
+.platter{
+  position:absolute; inset:0; border-radius:50%;
+  background:
+    radial-gradient(circle closest-side, transparent 0 93.2%, #2a2a2a 93.4% 94.8%, transparent 95%),
+    repeating-conic-gradient(#9d9d9d 0 1deg, #3b3b3b 1deg 2.5deg),
+    #333;
+  -webkit-mask:radial-gradient(circle closest-side, #000 0 99.2%, transparent 100%); mask:radial-gradient(circle closest-side, #000 0 99.2%, transparent 100%);
+  box-shadow:0 10px 30px rgba(0,0,0,.6);
 }
-.pitch input::-webkit-slider-runnable-track{height:4px; border-radius:2px; background:linear-gradient(#050505,#2a2a2a); box-shadow:inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,.08)}
-.pitch input::-moz-range-track{height:4px; border-radius:2px; background:linear-gradient(#050505,#2a2a2a); box-shadow:inset 0 1px 2px #000}
-.pitch input::-webkit-slider-thumb{
-  -webkit-appearance:none; width:20px; height:22px; margin-top:-9px; border-radius:2px; border:0;
-  background:linear-gradient(to right, #8c8c8c, #e8e8e8 30%, #bdbdbd 48%, #f4f4f4 52%, #cfcfcf 70%, #7a7a7a);
-  box-shadow:0 2px 5px rgba(0,0,0,.8), inset 0 0 0 1px rgba(0,0,0,.35);
+.platter::after{content:""; position:absolute; inset:5.6%; border-radius:50%; background:#0b0b0b}   /* rubber mat under the record */
+.record{
+  position:absolute; inset:6%; border-radius:50%; touch-action:none; cursor:grab;
+  background:
+    radial-gradient(circle closest-side, transparent 0 68%, #070707 68.6% 72%, transparent 72.4%, transparent 97%, #070707 97.5%),
+    repeating-radial-gradient(circle closest-side, #0c0c0c 0 1.1px, #171717 1.1px 2.4px),
+    #0f0f0f;
+  box-shadow:inset 0 0 0 2px #050505, 0 2px 6px rgba(0,0,0,.7);
 }
-.pitch input::-moz-range-thumb{
-  width:20px; height:22px; border-radius:2px; border:0;
-  background:linear-gradient(to right, #8c8c8c, #e8e8e8 30%, #bdbdbd 48%, #f4f4f4 52%, #cfcfcf 70%, #7a7a7a);
-  box-shadow:0 2px 5px rgba(0,0,0,.8);
+.record.grab{cursor:grabbing}
+.record:focus-visible{outline:2px dashed rgba(255,255,255,.7); outline-offset:6px}
+.rlabel{position:absolute; inset:33%; border-radius:50%; overflow:hidden; background:#2a2a2a; box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+.rlabel img{width:100%; height:100%; object-fit:cover; filter:grayscale(1) contrast(1.1); display:block; user-select:none; -webkit-user-drag:none}
+.spindle{position:absolute; left:50%; top:50%; width:3.2%; height:3.2%; translate:-50% -50%; border-radius:50%;
+  background:radial-gradient(circle at 35% 35%, #fff, #9a9a9a 55%, #444); box-shadow:0 1px 2px rgba(0,0,0,.8)}
+.sheen{ /* light on the vinyl stays put while the record turns under it */
+  position:absolute; inset:6%; border-radius:50%; pointer-events:none;
+  background:conic-gradient(from 20deg, transparent 0 8%, rgba(255,255,255,.10) 12%, transparent 17% 52%, rgba(255,255,255,.07) 57%, transparent 62%);
+  -webkit-mask:radial-gradient(circle closest-side, transparent 0 69%, #000 70%); mask:radial-gradient(circle closest-side, transparent 0 69%, #000 70%);
 }
-.pitch input:focus-visible{outline:none}
-.pitch input:focus-visible::-webkit-slider-thumb{outline:2px solid #fff; outline-offset:2px}
-.pitch output{font-size:.8rem; color:#9a9a9a; font-variant-numeric:tabular-nums; min-width:3.6em; text-align:right; font-variation-settings:"opsz" 14,"wdth" 85}
-.pitch.slow output{color:#e0e0e0}
-.pitch.chop output{color:#ff8a8a}
+.arm{position:absolute; inset:0; overflow:visible; pointer-events:none; filter:drop-shadow(0 6px 6px rgba(0,0,0,.6))}
+.arm g.swing{transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+.deck-title{
+  position:absolute; left:-.6rem; top:-.9rem; z-index:5; max-width:70%;
+  padding:.3rem .6rem .35rem; background:#f2f2f2; color:#000; box-shadow:0 6px 18px rgba(0,0,0,.6);
+  font-weight:700; font-size:1.05rem; line-height:1.15; font-variation-settings:"opsz" 36,"wdth" 78; transform:rotate(-2.5deg);
+}
+.deck-title:empty{display:none}
+.deck-status{position:absolute; left:50%; bottom:-.2rem; translate:-50% 100%; color:#8a8a8a; font-size:.8rem; white-space:nowrap}
+
+/* right column: tempo fader. bottom row: start/stop and the two effect knobs */
+.side{grid-row:1; grid-column:2; display:grid; grid-template-rows:auto 1fr auto; justify-items:center; gap:.6rem; padding-top:calc(var(--S) * .32)}
+.cap-label{font-size:.7rem; color:#8a8a8a; letter-spacing:.06em; font-variation-settings:"opsz" 12,"wdth" 85}
+.fader{position:relative; width:2.6rem; height:calc(100% - 1.5rem); min-height:9rem; margin-block:.75rem; touch-action:none; cursor:ns-resize}
+.fader:focus-visible{outline:2px solid rgba(255,255,255,.7); outline-offset:4px; border-radius:4px}
+.fader .slot{position:absolute; left:50%; top:0; bottom:0; width:6px; translate:-50% 0; border-radius:3px; background:#050505; box-shadow:inset 0 1px 2px #000, 0 1px 0 rgba(255,255,255,.06)}
+.fader .ticks{position:absolute; inset:0 0 0 auto; width:.5rem;
+  background:repeating-linear-gradient(to bottom, rgba(255,255,255,.28) 0 1px, transparent 1px calc(10% - .1px)); }
+.fader .zero{position:absolute; left:0; right:0; top:50%; height:2px; translate:0 -50%; background:#7cff9a; opacity:.55; border-radius:1px}
+.fader .capk{position:absolute; left:50%; width:2.6rem; height:1.5rem; translate:-50% -50%; border-radius:3px;
+  background:linear-gradient(#f1f1f1, #bdbdbd 45%, #8f8f8f 50%, #cfcfcf 55%, #9a9a9a);
+  box-shadow:0 3px 8px rgba(0,0,0,.8), inset 0 0 0 1px rgba(0,0,0,.35)}
+.fader .capk::after{content:""; position:absolute; left:15%; right:15%; top:50%; height:2px; translate:0 -50%; background:#111}
+.readout{font-size:.85rem; color:#cfcfcf; font-variant-numeric:tabular-nums; min-width:4.2em; text-align:center}
+.readout.screw{color:#c79bff}
+
+.bottom{grid-row:2; grid-column:1 / -1; display:flex; align-items:center; gap:1.5rem}
+.startstop{
+  width:4.6rem; height:2.6rem; border-radius:4px; font-size:.72rem; letter-spacing:.06em; color:#d0d0d0;
+  background:linear-gradient(#3a3a3a, #232323); box-shadow:0 3px 0 #0a0a0a, 0 5px 10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .08s, box-shadow .08s;
+}
+.startstop:active{transform:translateY(2px); box-shadow:0 1px 0 #0a0a0a, 0 2px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12)}
+.startstop.on{color:#fff}
+.startstop.on::before{content:""; display:inline-block; width:.45rem; height:.45rem; margin-right:.4rem; border-radius:50%; background:#ff4d3d; box-shadow:0 0 8px #ff4d3d; vertical-align:.05em}
+.knobs{display:flex; gap:1.25rem; margin-left:auto}
+.knob{display:grid; justify-items:center; gap:.3rem; touch-action:none; cursor:ns-resize}
+.knob:focus-visible{outline:2px solid rgba(255,255,255,.7); outline-offset:4px; border-radius:6px}
+.dial{position:relative; width:3rem; height:3rem; border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, #4a4a4a, #1a1a1a 70%); box-shadow:0 4px 10px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.15), 0 0 0 3px #0c0c0c}
+.dial i{position:absolute; left:50%; top:12%; width:3px; height:30%; translate:-50% 0; border-radius:2px; background:#f2f2f2; transform-origin:50% 127%}
+.crate{
+  position:absolute; left:0; top:-2.6rem; font-size:.85rem; color:#cfcfcf; padding:.4rem .8rem; border-radius:999px;
+  background:rgba(14,14,14,.8); box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.crate:hover{color:#fff}
+.nowplaying{ /* on the crate view: pill that returns to the deck */
+  position:absolute; left:50%; bottom:calc(1.1rem + env(safe-area-inset-bottom,0px)); translate:-50% 0; z-index:160;
+  padding:.45rem .9rem; border-radius:999px; font-size:.85rem; color:#000; background:#f2f2f2; box-shadow:0 6px 18px rgba(0,0,0,.6);
+  display:none;
+}
+body.loaded .nowplaying{display:block}
+
+/* portrait screens: record on top, controls underneath */
+@media (max-aspect-ratio: 1/1){
+  .deck{--S:min(calc(100vw - 4rem), calc(100vh - 21rem), 560px)}
+  .plinth{grid-template-columns:var(--S); grid-template-rows:var(--S) auto auto; padding:1.1rem 1rem 1rem; gap:1rem}
+  .side{grid-row:2; grid-column:1; grid-template-rows:none; grid-template-columns:auto 1fr auto; align-items:center; padding-top:0; width:100%}
+  .fader{width:calc(100% - 1.5rem); height:2.6rem; min-height:0; margin:0 .75rem; cursor:ew-resize}
+  .fader .slot{left:0; right:0; top:50%; bottom:auto; width:auto; height:6px; translate:0 -50%}
+  .fader .ticks{inset:auto 0 0 0; width:auto; height:.5rem; background:repeating-linear-gradient(to right, rgba(255,255,255,.28) 0 1px, transparent 1px calc(10% - .1px))}
+  .fader .zero{left:50%; right:auto; top:0; bottom:0; width:2px; height:auto; translate:-50% 0}
+  .fader .capk{width:1.5rem; height:2.6rem; top:50% !important; background:linear-gradient(90deg, #f1f1f1, #bdbdbd 45%, #8f8f8f 50%, #cfcfcf 55%, #9a9a9a)}
+  .fader .capk::after{left:50%; right:auto; top:15%; bottom:15%; width:2px; height:auto; translate:-50% 0}
+  .bottom{grid-row:3}
+}
 
 /* lean: in chopped & screwed mode the whole site takes a purple tint */
 .lean{
@@ -208,7 +290,7 @@ body.screwed .lean{opacity:1}
   position:absolute; left:0; right:0; bottom:calc(1.25rem + env(safe-area-inset-bottom,0px)); text-align:center;
   color:#6d6d6d; font-size:.85rem; pointer-events:none; transition:opacity .6s ease; z-index:150;
 }
-.mode-wall .hint, .hint.gone{opacity:0}
+.mode-wall .hint, .hint.gone, body.loaded .hint{opacity:0}
 
 .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 
@@ -216,7 +298,7 @@ body.screwed .lean{opacity:1}
   :root{--fade:.2s linear}
   .bg{transition-duration:.2s}
   .back{transition:none}
-  .piece,.label,.collage{transition:none!important}
+  .piece,.label,.collage,.deck,.arm g.swing{transition:none!important}
   .emblem svg{animation:none}
 }
 </style>
@@ -280,18 +362,58 @@ body.screwed .lean{opacity:1}
 </main>
 
 
-<section class="collage" data-collage aria-label="Music: tap a picture to play its song">
+<section class="collage" data-collage aria-label="Record crate: tap a picture to put its record on">
   <div class="canvas" data-canvas></div>
   <button class="label" data-label type="button" aria-live="polite"></button>
-  <div class="pitch" data-pitch>
-    <div class="pitch-track"><input type="range" id="pitch" min="0.70" max="1" step="0.005" value="1" aria-label="Speed: slide left to slow down and screw the music"></div>
-    <output for="pitch" data-pitch-out>0%</output>
+  <p class="hint" data-hint>Tap a picture to put its record on. Swipe left for the next one, right to go back.</p>
+  <button class="nowplaying" type="button" data-nowplaying>Back to the turntable</button>
+</section>
+<section class="deck" data-deck aria-label="Turntable">
+  <div class="plinth">
+    <button class="crate" type="button" data-crate>Crate</button>
+    <div class="platter-wrap">
+      <div class="deck-title" data-dtitle></div>
+      <div class="platter" data-platter></div>
+      <div class="record" data-record tabindex="0" role="slider" aria-label="Record: drag to scratch, left and right arrows to nudge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="rlabel"><img data-rlabel alt="" draggable="false"></div>
+        <div class="spindle"></div>
+      </div>
+      <div class="sheen"></div>
+      <svg class="arm" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="100" cy="6" r="6.5" fill="#2b2b2b" stroke="#111" stroke-width=".6"/>
+        <circle cx="100" cy="6" r="3.6" fill="url(#armMetal)"/>
+        <defs><linearGradient id="armMetal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5f5f5"/><stop offset=".5" stop-color="#9c9c9c"/><stop offset="1" stop-color="#e0e0e0"/></linearGradient></defs>
+        <g class="swing" data-arm style="transform-origin:100px 6px">
+          <rect x="88" y="4.8" width="8" height="2.4" rx="1" fill="#555"/>                       <!-- counterweight stub -->
+          <line x1="100" y1="6.5" x2="166" y2="6.5" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>
+          <line x1="100" y1="6" x2="166" y2="6" stroke="#cfcfcf" stroke-width="1.6" stroke-linecap="round"/>
+          <line x1="100" y1="5.6" x2="166" y2="5.6" stroke="#fafafa" stroke-width=".45" stroke-linecap="round"/>
+          <rect x="165" y="3.2" width="8" height="5.6" rx="1.2" fill="#1d1d1d" stroke="#aaa" stroke-width=".4" transform="rotate(18 169 6)"/>  <!-- headshell -->
+        </g>
+      </svg>
+      <p class="deck-status" data-status></p>
+    </div>
+    <div class="side">
+      <span class="cap-label">TEMPO</span>
+      <div class="fader" data-fader tabindex="0" role="slider" aria-label="Tempo" aria-valuemin="-30" aria-valuemax="30" aria-valuenow="0">
+        <div class="slot"></div><div class="ticks"></div><div class="zero"></div><div class="capk" data-fcap></div>
+      </div>
+      <output class="readout" data-readout>0.0%</output>
+    </div>
+    <div class="bottom">
+      <button class="startstop" type="button" data-start aria-pressed="false">START</button>
+      <div class="knobs">
+        <div class="knob" data-knob="filter" tabindex="0" role="slider" aria-label="Filter: left muffles, right thins" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+          <div class="dial"><i></i></div><span class="cap-label">FILTER</span>
+        </div>
+        <div class="knob" data-knob="reverb" tabindex="0" role="slider" aria-label="Reverb amount" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="dial"><i></i></div><span class="cap-label">REVERB</span>
+        </div>
+      </div>
+    </div>
   </div>
-  <p class="hint" data-hint>Tap to play. Swipe left for the next one, right to go back.</p>
 </section>
 <div class="lean" aria-hidden="true"></div>
-<audio data-audio preload="none"></audio>
-<audio data-audio2 preload="none"></audio>
 
 <script>
 (() => {
@@ -353,42 +475,21 @@ body.screwed .lean{opacity:1}
   }
 
   /* ---------- collage ---------- */
-  // two decks so one song can fade into the next; `audio` always points at the deck that's live
-  const decks = [$('[data-audio]'), $('[data-audio2]')];
-  let audio = decks[0];
-  const XFADE = 6;                       // seconds of overlap at the end of a song
-  let ctx = null, gains = [], fading = null;
-  function initAudio() {                 // Web Audio gain nodes: the only volume control iOS honors
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
-    try {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      gains = decks.map(d => { const g = ctx.createGain(); ctx.createMediaElementSource(d).connect(g).connect(ctx.destination); return g; });
-    } catch { ctx = null; gains = []; }
-  }
-  function setGain(i, v, at = 0) {
-    if (gains[i]) { const g = gains[i].gain, t = ctx.currentTime; g.cancelScheduledValues(t); if (at) { g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + at); } else g.setValueAtTime(v, t); }
-    else decks[i].volume = v;            // fallback without Web Audio
-  }
-  function endFade() {                   // stop the outgoing deck right away
-    if (!fading) return;
-    const { from } = fading; fading = null;
-    decks[from].pause(); decks[from].removeAttribute('src'); decks[from].load(); setGain(from, 1);
-  }
   const root = $('[data-collage]'), canvas = $('[data-canvas]'), label = $('[data-label]'), hint = $('[data-hint]');
   const WALL_W = 1600, WALL_H = 1000;
   const pileQuery = matchMedia('(max-width: 700px), (max-aspect-ratio: 4/5)');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let loaded = false, mode = '', scale = 1, current = -1;
+  let loaded = false, mode = '', scale = 1;
   let order = PIECES.map((_, i) => i);           // pile order, last = top
   const alpha = [];                                // per-piece alpha masks for precise taps
 
   const els = PIECES.map((p, i) => {
     const b = document.createElement('button');
     b.className = 'piece'; b.type = 'button';
-    b.setAttribute('aria-label', `Play ${p.song.title}` + (p.song.artist ? ` by ${p.song.artist}` : ''));
+    b.setAttribute('aria-label', `Put on ${p.song.title}` + (p.song.artist ? ` by ${p.song.artist}` : ''));
     const img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.draggable = false;
     b.appendChild(img); canvas.appendChild(b);
-    b.addEventListener('click', e => { if (e.detail === 0) toggle(i); });   // keyboard activation only
+    b.addEventListener('click', e => { if (e.detail === 0) pickRecord(i); });   // keyboard activation only
     return b;
   });
 
@@ -416,8 +517,8 @@ body.screwed .lean{opacity:1}
       canvas.style.width = WALL_W + 'px'; canvas.style.height = WALL_H + 'px';
       canvas.style.transform = `scale(${scale}) translate(-50%, -50%)`;
       PIECES.forEach((p, i) => {
-        const h = p.w * p.ih / p.iw, lift = i === current && !audio.paused ? 1.05 : 1;
-        Object.assign(els[i].style, { width: p.w + 'px', height: h + 'px', zIndex: i === current && !audio.paused ? 100 : p.z,
+        const h = p.w * p.ih / p.iw, lift = i === current && isPlaying() ? 1.05 : 1;
+        Object.assign(els[i].style, { width: p.w + 'px', height: h + 'px', zIndex: i === current && isPlaying() ? 100 : p.z,
           transform: `translate(${p.x - p.w / 2}px, ${p.y - h / 2}px) rotate(${p.rot}deg) scale(${lift})` });
       });
     } else {
@@ -431,7 +532,7 @@ body.screwed .lean{opacity:1}
         let w = maxW * size, h = w * p.ih / p.iw;
         if (h > maxH * size) { h = maxH * size; w = h * p.iw / p.ih; }
         const rot = (r - .5) * 28, ox = (r2 - .5) * 70, oy = (r3 - .5) * 50;
-        const lift = i === current && !audio.paused ? 1.04 : 1;
+        const lift = i === current && isPlaying() ? 1.04 : 1;
         Object.assign(els[i].style, { width: w + 'px', height: h + 'px', zIndex: k + 1,
           transform: `translate(${-w / 2 + ox}px, ${-h / 2 + oy - 20}px) rotate(${rot}deg) scale(${lift})` });
         els[i].dataset.rot = rot;
@@ -459,31 +560,137 @@ body.screwed .lean{opacity:1}
     return stack.find(i => hitPiece(i, x, y)) ?? -1;
   }
 
-  /* ----- play / pause ----- */
-  function toggle(i) {
-    initAudio(); endFade();
-    if (i === current) { audio.paused ? audio.play().catch(() => {}) : audio.pause(); return; }
-    setGain(decks.indexOf(audio), 1);
-    audio.src = PIECES[i].song.src; applyRate(audio); audio.play().catch(() => {});
-    showSong(i);
+  /* ---------- turntable ----------
+     Audio runs through an AudioWorklet that reads the decoded song at any speed, forwards or backwards,
+     so the record can be scratched by hand. Motor speed = tempo fader. Start spins up, stop brakes.
+     Signal: deck A/B -> filter (high-pass + low-pass) -> dry + reverb -> out. Near the end of a record the
+     next picture's record fades in on the second deck. */
+  const deckEl = $('[data-deck]'), recordEl = $('[data-record]'), platterEl = $('[data-platter]'), armEl = $('[data-arm]');
+  const rlabel = $('[data-rlabel]'), dtitle = $('[data-dtitle]'), statusEl = $('[data-status]');
+  const startBtn = $('[data-start]'), faderEl = $('[data-fader]'), fcap = $('[data-fcap]'), readout = $('[data-readout]');
+  const RPS = 100 / 180;                 // 33 1/3 rpm = 0.556 turns a second = 200 degrees per second of music
+  const XFADE = 6;                       // seconds the next record overlaps the end of this one
+  const SCREW_AT = -24;                  // tempo % at or below which the site turns purple
+  const ARM_REST = 82, ARM_OUT = 104, ARM_IN = 124;   // tonearm angles: parked, outer groove, last groove
+
+  const WORKLET = `
+  class Deck extends AudioWorkletProcessor {
+    constructor() {
+      super(); this.L = null; this.R = null; this.n = 0; this.pos = 0; this.ratio = 1;
+      this.rate = 0; this.target = 0; this.k = .001; this.tick = 0; this.ended = false;
+      this.port.onmessage = e => {
+        const m = e.data;
+        if (m.t === 'load') { this.L = m.L; this.R = m.R; this.n = m.L.length; this.src = m.sr; this.ratio = m.sr / sampleRate; this.pos = 0; this.rate = 0; this.target = 0; this.ended = false; }
+        else if (m.t === 'unload') { this.L = this.R = null; this.n = 0; }
+        else if (m.t === 'target') { this.target = m.v; this.k = 1 / Math.max(1, m.tau * sampleRate); }
+        else if (m.t === 'seek') { this.pos = Math.max(0, Math.min(this.n - 2, m.v * this.src)); this.ended = false; }
+      };
+    }
+    process(inputs, outputs) {
+      const o = outputs[0], oL = o[0], oR = o[1] || o[0], N = oL.length;
+      if (!this.L) { oL.fill(0); if (oR !== oL) oR.fill(0); return true; }
+      const L = this.L, R = this.R, last = this.n - 2;
+      for (let i = 0; i < N; i++) {
+        this.rate += (this.target - this.rate) * this.k;
+        let p = this.pos; if (p < 0) p = 0; else if (p > last) p = last;
+        const j = p | 0, f = p - j;
+        oL[i] = L[j] + (L[j + 1] - L[j]) * f; oR[i] = R[j] + (R[j + 1] - R[j]) * f;
+        this.pos += this.rate * this.ratio;
+        if (this.pos < 0) this.pos = 0;
+        if (this.pos > last) { this.pos = last; if (!this.ended) { this.ended = true; this.port.postMessage({ t: 'end' }); } }
+      }
+      if (++this.tick % 3 === 0) this.port.postMessage({ t: 'pos', p: this.pos / this.src, r: this.rate });
+      return true;
+    }
   }
-  function showSong(i) {                     // label, highlight and lock-screen info for piece i
+  registerProcessor('deck', Deck);`;
+
+  let ctx = null, ready = null, decks = [], active = 0, fxLP, fxHP, dryG, wetG;
+  let tempo = 0, motorOn = false, grabbing = false, current = -1, loadingFor = -1;
+  let xf = null;                         // crossfade in progress: { from, to, nextI }
+  const isPlaying = () => motorOn && current >= 0;
+  const rateNow = () => 1 + tempo / 100;
+
+  function impulse(sec = 2.8) {          // a soft, dark room: decaying stereo noise
+    const len = Math.round(ctx.sampleRate * sec), b = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) {
+      const d = b.getChannelData(c); let lp = 0;
+      for (let i = 0; i < len; i++) { lp = lp * .55 + (Math.random() * 2 - 1) * .45; d[i] = lp * Math.pow(1 - i / len, 2.6); }
+    }
+    return b;
+  }
+  function audioUp() {                   // must start from a tap (browser rule)
+    if (ready) { if (ctx.state === 'suspended') ctx.resume(); return ready; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    if (!ctx.audioWorklet) { statusEl.textContent = 'This browser can’t run the turntable.'; return (ready = Promise.reject()); }
+    const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
+    ready = ctx.audioWorklet.addModule(url).then(() => {
+      fxHP = ctx.createBiquadFilter(); fxHP.type = 'highpass'; fxHP.frequency.value = 10; fxHP.Q.value = 1.4;
+      fxLP = ctx.createBiquadFilter(); fxLP.type = 'lowpass'; fxLP.frequency.value = 20000; fxLP.Q.value = 1.4;
+      const conv = ctx.createConvolver(); conv.buffer = impulse();
+      dryG = ctx.createGain(); wetG = ctx.createGain(); wetG.gain.value = 0;
+      fxHP.connect(fxLP); fxLP.connect(dryG).connect(ctx.destination); fxLP.connect(conv).connect(wetG).connect(ctx.destination);
+      decks = [0, 1].map(k => {
+        const node = new AudioWorkletNode(ctx, 'deck', { numberOfInputs: 0, outputChannelCount: [2] });
+        const gain = ctx.createGain(); node.connect(gain).connect(fxHP);
+        const d = { node, gain, pos: 0, rate: 0, dur: 0, piece: -1 };
+        node.port.onmessage = e => {
+          if (e.data.t === 'pos') { d.pos = e.data.p; d.rate = e.data.r; }
+          else if (e.data.t === 'end' && k === active && !xf) { motorOn = false; setTarget(k, 0, .05); sync(); }
+        };
+        return d;
+      });
+      ctx.resume();
+    });
+    return ready;
+  }
+  function setTarget(k, v, tau) { decks[k] && decks[k].node.port.postMessage({ t: 'target', v, tau }); }
+  function ramp(param, v, sec) { const t = ctx.currentTime; param.cancelScheduledValues(t); param.setValueAtTime(param.value, t); param.linearRampToValueAtTime(v, t + sec); }
+
+  async function loadInto(k, i) {        // fetch + decode a song and hand its samples to deck k
+    const res = await fetch(PIECES[i].song.src);
+    const buf = await ctx.decodeAudioData(await res.arrayBuffer());
+    const L = new Float32Array(buf.getChannelData(0)), R = new Float32Array(buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0));
+    decks[k].node.port.postMessage({ t: 'load', L, R, sr: buf.sampleRate }, [L.buffer, R.buffer]);
+    Object.assign(decks[k], { pos: 0, rate: 0, dur: buf.duration, piece: i });
+  }
+
+  /* put a record on: from a tap in the crate */
+  async function pickRecord(i) {
+    openDeck(true);
+    if (i === current) return;
+    loadingFor = i;
+    showSong(i); statusEl.textContent = 'Putting the record on…';
+    armEl.style.transform = `rotate(${ARM_REST}deg)`;
+    try { await audioUp(); } catch { return; }
+    if (xf) endXfade();
+    const k = active;
+    setTarget(k, 0, .01); decks[k].gain.gain.value = 1;
+    try { await loadInto(k, i); } catch { statusEl.textContent = 'That record didn’t load. Tap its picture to try again.'; current = -1; return; }
+    if (loadingFor !== i) return;        // another record was picked while this one loaded
+    statusEl.textContent = '';
+    motorOn = true; setTarget(k, rateNow(), .18);
+    sync();
+  }
+  function showSong(i) {
     current = i; const s = PIECES[i].song;
     label.innerHTML = '';
     const t = document.createElement('span'); t.textContent = s.title; label.appendChild(t);
     if (s.explicit) label.insertAdjacentHTML('beforeend', '<span class="x" aria-label="Explicit">E</span>');
-    if (s.artist) { const a = document.createElement('small'); a.textContent = s.artist; label.appendChild(a); }
-    if ('mediaSession' in navigator)
-      navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.artist || 'by2891', album: 'by2891',
-        artwork: [{ src: 'img/portrait-art.webp', sizes: '600x600', type: 'image/webp' }] });
+    dtitle.textContent = s.title;
+    rlabel.src = `img/collage/${PIECES[i].img}.webp`;
+    document.body.classList.add('loaded');
+    sync();
   }
   function sync() {
-    const playing = !audio.paused && current >= 0;
-    els.forEach((el, i) => el.classList.toggle('playing', playing && i === current));
-    root.classList.toggle('has-playing', playing);
+    const playing = isPlaying();
+    els.forEach((el, i) => el.classList.toggle('playing', i === current));
+    root.classList.toggle('has-playing', current >= 0);
     document.body.classList.toggle('is-playing', playing);
-    label.classList.toggle('on', playing);
-    if ('mediaSession' in navigator) navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+    label.classList.toggle('on', current >= 0);
+    startBtn.classList.toggle('on', motorOn);
+    startBtn.setAttribute('aria-pressed', motorOn);
+    startBtn.textContent = motorOn ? 'STOP' : 'START';
     layout();
   }
   function placeLabel() {
@@ -494,117 +701,181 @@ body.screwed .lean{opacity:1}
       x = Math.min(Math.max(12, r.left + r.width * .55 - lw / 2), innerWidth - lw - 12);
       y = r.bottom - lh * .6; if (y + lh > innerHeight - 12) y = Math.max(64, r.top - lh * .4);
     } else {
-      x = (innerWidth - label.offsetWidth) / 2; y = innerHeight - label.offsetHeight - 64;
+      x = (innerWidth - label.offsetWidth) / 2; y = 64;
     }
     label.style.setProperty('--lx', x + 'px'); label.style.setProperty('--ly', y + 'px');
   }
-  decks.forEach((d, k) => {
-    d.addEventListener('play', () => { if (d === audio) sync(); });
-    d.addEventListener('pause', () => { if (d === audio) sync(); });
-    d.addEventListener('ended', () => { if (d === audio) sync(); });
-    // near the end of the live song, start the next picture's song and crossfade into it
-    d.addEventListener('timeupdate', () => {
-      if (d !== audio || fading || d.paused || !isFinite(d.duration) || PIECES.length < 2) return;
-      const left = (d.duration - d.currentTime) / rate, len = Math.min(XFADE, d.duration / rate / 3);   // real seconds at the current speed
-      if (left > len) return;
-      const to = 1 - k, nextI = (current + 1) % PIECES.length, wasTop = order[order.length - 1] === current;
-      fading = { from: k };
-      setGain(to, 0); decks[to].src = PIECES[nextI].song.src; applyRate(decks[to]); decks[to].play().catch(() => {});
-      setGain(to, 1, left); setGain(k, 0, left);
-      audio = decks[to];
-      if (mode === 'pile' && wasTop) order = [...order.filter(x => x !== nextI), nextI];   // keep the playing picture on top
-      showSong(nextI); sync();
-      setTimeout(() => { if (fading && fading.from === k) endFade(); }, left * 1000 + 300);
-    });
+  function openDeck(on) { document.body.classList.toggle('deck-on', !!on); }
+  $('[data-crate]').addEventListener('click', () => { openDeck(false); layout(); });
+
+  /* start / stop: spins up in a fifth of a second, brakes like pulling the plug */
+  startBtn.addEventListener('click', async () => {
+    if (current < 0) { openDeck(false); return; }
+    try { await audioUp(); } catch { return; }
+    motorOn = !motorOn;
+    if (!grabbing) setTarget(active, motorOn ? rateNow() : 0, motorOn ? .18 : .45);
+    if (!motorOn && xf) endXfade();
+    sync();
   });
 
-  /* ----- chopped & screwed: the fader slows tempo and pitch together; the far-left end adds chops ----- */
-  const pitchIn = $('#pitch'), pitchOut = $('[data-pitch-out]'), pitchBox = $('[data-pitch]');
-  const CHOP_BELOW = 0.76;
-  let rate = 1, nextChop = 0;
-  // iOS Safari stalls when an audio element's speed is changed many times a second while it plays through
-  // Web Audio, and only recovers after a pause/play. So: never let pitch be preserved (set once, up front),
-  // update the speed at most ~8 times a second while dragging, and on release re-start the live deck at the
-  // same spot under a tiny volume dip, which is the same pause/play that fixed it by hand.
-  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  decks.forEach(d => { d.preservesPitch = false; d.mozPreservesPitch = false; d.webkitPreservesPitch = false; });
-  function applyRate(d) {
-    if (Math.abs(d.playbackRate - rate) < .001 && d.defaultPlaybackRate === rate) return;
-    d.defaultPlaybackRate = rate; d.playbackRate = rate;
+  /* tempo fader: -30% to +30%, center detent, double-tap to reset */
+  function setTempo(v) {
+    v = Math.max(-30, Math.min(30, v)); if (Math.abs(v) < .8) v = 0;
+    tempo = Math.round(v * 10) / 10;
+    const vert = !matchMedia('(max-aspect-ratio: 1/1)').matches;
+    const f = (tempo + 30) / 60;
+    if (vert) { fcap.style.top = `${(1 - f) * 100}%`; fcap.style.left = ''; } else { fcap.style.left = `${f * 100}%`; fcap.style.top = ''; }
+    readout.textContent = (tempo > 0 ? '+' : tempo < 0 ? '−' : '') + Math.abs(tempo).toFixed(1) + '%';
+    readout.classList.toggle('screw', tempo <= SCREW_AT);
+    document.body.classList.toggle('screwed', tempo <= SCREW_AT);
+    faderEl.setAttribute('aria-valuenow', tempo);
+    if (ctx && motorOn && !grabbing) { setTarget(active, rateNow(), .12); if (xf) setTarget(xf.from, rateNow(), .12); }
   }
-  let lastApply = 0, applyTimer = 0;
-  function applyNow() { clearTimeout(applyTimer); lastApply = performance.now(); decks.forEach(applyRate); }
-  function kick() {                       // iOS: pause and resume the playing deck so the new speed takes hold
-    const d = audio;
-    if (!IOS || d.paused || fading || chopping) return;
-    const k = decks.indexOf(d), g = gains[k] && gains[k].gain, t0 = d.currentTime;
-    if (g) { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .02); }
-    setTimeout(() => {
-      d.pause(); applyRate(d); d.currentTime = t0;
-      d.play().catch(() => {}).finally(() => {
-        if (g) { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + .06); }
-      });
-    }, 25);
-  }
-  function updateUI() {
-    pitchOut.textContent = rate >= .999 ? '0%' : `−${Math.round((1 - rate) * 100)}%`;
-    pitchBox.classList.toggle('slow', rate < .999);
-    pitchBox.classList.toggle('chop', rate <= CHOP_BELOW);
-    document.body.classList.toggle('screwed', rate <= CHOP_BELOW);
-    if (rate <= CHOP_BELOW && !nextChop) nextChop = performance.now() + 2500;
-  }
-  pitchIn.addEventListener('input', () => {
-    rate = +pitchIn.value; updateUI();
-    const wait = 120 - (performance.now() - lastApply);            // throttle speed changes while dragging
-    clearTimeout(applyTimer);
-    if (wait <= 0) applyNow(); else applyTimer = setTimeout(applyNow, wait);
-  });
-  pitchIn.addEventListener('change', () => { rate = +pitchIn.value; updateUI(); applyNow(); kick(); });   // fader released
-  ['pointerdown', 'touchstart'].forEach(t => pitchBox.addEventListener(t, e => e.stopPropagation(), { passive: true }));
-  // Chops, modeled on five chopped & screwed tracks: most chops run back a whole bar on a bar line and often
-  // repeat it once or twice; some run back two bars; some are quick half-beat stutters. They come in bursts with
-  // long stretches of plain screw in between. bpm/beat0 come from an offline beat analysis of each song.
-  let chopping = false;
-  function pick(weights) { let r = Math.random(), k; for (k in weights) { if ((r -= weights[k]) < 0) return k; } return k; }
-  function dipAndJump(d, back) {           // a 12 ms dip in volume hides the seam, then jump back exactly `back` seconds
-    const k = decks.indexOf(d), g = gains[k] && gains[k].gain;
-    if (g) { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .012); g.linearRampToValueAtTime(1, t + .045); }
-    setTimeout(() => { if (d === audio && !d.paused) d.currentTime = Math.max(0, d.currentTime - back); }, g ? 12 : 0);
-  }
-  function chopOnBeat() {
-    const d = audio, p = PIECES[current];
-    if (!p || !p.bpm) return 8000;
-    const beat = 60 / p.bpm, bar = beat * 4, t = d.currentTime;
-    const kind = pick({ bar: .5, stutter: .3, run: .2 });
-    const grid = kind === 'stutter' ? beat : bar;                      // stutters start on any beat, the rest on a bar line
-    const back = kind === 'stutter' ? beat / 2 : kind === 'run' ? bar * 2 : bar;
-    const repeats = kind === 'run' ? 1 : kind === 'stutter' ? (Math.random() < .5 ? 2 : 3) : pick({ 1: .5, 2: .35, 3: .15 }) | 0;
-    const target = p.beat0 + Math.ceil((t - p.beat0 + .02) / grid) * grid;  // the line the chop lands on, in song time
-    const lead = .012 * rate;                                          // start the dip just before the line
-    chopping = true;
-    let done = 0;
-    (function wait() {
-      if (d !== audio || d.paused || fading || rate > CHOP_BELOW) { chopping = false; return; }
-      if (d.currentTime >= target - lead) {
-        dipAndJump(d, back);
-        if (++done < repeats) { setTimeout(wait, 60); return; }        // play the same piece again, then chop on the line again
-        setTimeout(() => { chopping = false; }, 60); return;
+  (function fader() {
+    let dragging = false;
+    const fromPointer = e => {
+      const r = faderEl.getBoundingClientRect(), vert = !matchMedia('(max-aspect-ratio: 1/1)').matches;
+      const f = vert ? 1 - (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width;
+      setTempo(f * 60 - 30);
+    };
+    faderEl.addEventListener('pointerdown', e => { dragging = true; faderEl.setPointerCapture(e.pointerId); fromPointer(e); });
+    faderEl.addEventListener('pointermove', e => { if (dragging) fromPointer(e); });
+    faderEl.addEventListener('pointerup', () => { dragging = false; });
+    faderEl.addEventListener('dblclick', () => setTempo(0));
+    faderEl.addEventListener('keydown', e => {
+      const step = e.shiftKey ? 5 : .5;
+      if (['ArrowUp', 'ArrowRight'].includes(e.key)) { setTempo(tempo + step); e.preventDefault(); }
+      if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { setTempo(tempo - step); e.preventDefault(); }
+      if (e.key === '0' || e.key === 'Home') setTempo(0);
+    });
+    addEventListener('resize', () => setTempo(tempo));
+    setTempo(0);
+  })();
+
+  /* knobs: drag up/down (or left/right), double-tap to reset */
+  const knobs = {};
+  $$('[data-knob]').forEach(el => {
+    const kind = el.dataset.knob, min = kind === 'filter' ? -1 : 0;
+    let v = 0, start = null;
+    const set = nv => {
+      v = Math.max(min, Math.min(1, nv)); if (kind === 'filter' && Math.abs(v) < .04) v = 0;
+      $('i', el).style.transform = `rotate(${(kind === 'filter' ? v : v * 2 - 1) * 135}deg)`;
+      el.setAttribute('aria-valuenow', Math.round(v * 100));
+      if (!ctx || !fxLP) return;
+      const t = ctx.currentTime;
+      if (kind === 'filter') {
+        fxLP.frequency.setTargetAtTime(v < 0 ? 20000 * Math.pow(250 / 20000, -v) : 20000, t, .03);
+        fxHP.frequency.setTargetAtTime(v > 0 ? 20 * Math.pow(2500 / 20, v) : 10, t, .03);
+      } else {
+        wetG.gain.setTargetAtTime(v * .9, t, .05); dryG.gain.setTargetAtTime(1 - v * .3, t, .05);
       }
-      setTimeout(wait, 5);
-    })();
-    return kind === 'stutter' ? 6000 + Math.random() * 8000 : 12000 + Math.random() * 16000;   // rest before the next chop
+    };
+    knobs[kind] = { set, get: () => v };
+    el.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, v }; el.setPointerCapture(e.pointerId); audioUp().catch(() => {}); });
+    el.addEventListener('pointermove', e => { if (start) set(start.v + ((start.y - e.clientY) + (e.clientX - start.x)) / 160 * (1 - min)); });
+    el.addEventListener('pointerup', () => { start = null; });
+    el.addEventListener('dblclick', () => set(0));
+    el.addEventListener('keydown', e => {
+      if (['ArrowUp', 'ArrowRight'].includes(e.key)) { set(v + .05); e.preventDefault(); }
+      if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { set(v - .05); e.preventDefault(); }
+    });
+    set(0);
+  });
+
+  /* the record: grab it and the music follows your hand, forwards or backwards; let go and the motor takes it back */
+  (function scratch() {
+    let lastA = 0, lastT = 0, vel = 0, moved = 0;
+    const angleAt = e => { const r = recordEl.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+    recordEl.addEventListener('pointerdown', e => {
+      if (current < 0 || !decks.length) return;
+      grabbing = true; recordEl.classList.add('grab'); recordEl.setPointerCapture(e.pointerId);
+      lastA = angleAt(e); lastT = performance.now(); vel = 0; moved = 0;
+      setTarget(active, 0, .012);           // hand on the record: it stops under your fingers
+    });
+    recordEl.addEventListener('pointermove', e => {
+      if (!grabbing) return;
+      const a = angleAt(e), now = performance.now();
+      let dA = a - lastA; if (dA > 180) dA -= 360; if (dA < -180) dA += 360;
+      const dt = Math.max(4, now - lastT) / 1000;
+      vel = vel * .35 + (dA / 360 / RPS / dt) * .65;   // record speed in "song seconds per second"
+      moved += Math.abs(dA);
+      setTarget(active, Math.max(-4, Math.min(4, vel)), .01);
+      lastA = a; lastT = now;
+      clearTimeout(recordEl._still); recordEl._still = setTimeout(() => { if (grabbing) setTarget(active, 0, .02); }, 45);   // finger stopped = record held
+    });
+    const release = () => {
+      if (!grabbing) return;
+      grabbing = false; recordEl.classList.remove('grab'); clearTimeout(recordEl._still);
+      setTarget(active, motorOn ? rateNow() : 0, motorOn ? .06 : .2);
+    };
+    recordEl.addEventListener('pointerup', release);
+    recordEl.addEventListener('pointercancel', release);
+    recordEl.addEventListener('keydown', e => {    // keyboard: nudge back/forward a beat's worth
+      if (current < 0 || !decks.length) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        const d = decks[active]; d.node.port.postMessage({ t: 'seek', v: Math.max(0, d.pos + (e.key === 'ArrowLeft' ? -.8 : .8)) }); e.preventDefault();
+      }
+      if (e.key === ' ') { startBtn.click(); e.preventDefault(); }
+    });
+  })();
+
+  /* crossfade into the next record near the end */
+  async function maybeXfade() {
+    const d = decks[active];
+    if (!motorOn || grabbing || xf || !d || d.piece < 0 || !d.dur || PIECES.length < 2) return;
+    const left = (d.dur - d.pos) / Math.max(.05, rateNow());
+    if (left > XFADE + 4) return;
+    const to = 1 - active, nextI = (d.piece + 1) % PIECES.length;
+    xf = { from: active, to, nextI, armed: false };
+    try { await loadInto(to, nextI); } catch { xf = null; return; }
+    if (!xf) return;
+    decks[to].gain.gain.value = 0;
+    const wait = Math.max(0, ((d.dur - d.pos) / Math.max(.05, rateNow()) - XFADE) * 1000);
+    setTimeout(() => {
+      if (!xf || xf.to !== to) return;
+      setTarget(to, motorOn ? rateNow() : 0, .05);
+      ramp(decks[to].gain.gain, 1, XFADE); ramp(decks[xf.from].gain.gain, 0, XFADE);
+      active = to;
+      if (mode === 'pile' && order[order.length - 1] === current) order = [...order.filter(x => x !== nextI), nextI];
+      showSong(nextI);
+      xf.timer = setTimeout(endXfade, XFADE * 1000 + 200);
+    }, wait);
   }
-  setInterval(() => {
-    if (rate > CHOP_BELOW || fading || audio.paused || chopping || !isFinite(audio.duration)) { if (rate > CHOP_BELOW) nextChop = 0; return; }
-    const now = performance.now();
-    if (now < nextChop) return;
-    nextChop = now + chopOnBeat();
-  }, 200);
+  function endXfade() {
+    if (!xf) return;
+    const { from, to } = xf; clearTimeout(xf.timer); xf = null;
+    if (from !== active) { setTarget(from, 0, .01); decks[from].node.port.postMessage({ t: 'unload' }); decks[from].piece = -1; decks[from].gain.gain.value = 1; }
+    else { setTarget(to, 0, .01); decks[to].node.port.postMessage({ t: 'unload' }); decks[to].piece = -1; }
+    decks[active].gain.gain.cancelScheduledValues(ctx.currentTime); decks[active].gain.gain.value = 1;
+  }
+
+  /* drawing: the record turns with the music, the platter with the motor, the arm tracks the groove */
+  let platterA = 0, platterRate = 0, lastFrame = performance.now();
+  (function frame(now) {
+    const dt = Math.min(.1, (now - lastFrame) / 1000); lastFrame = now;
+    const d = decks[active];
+    platterRate += ((motorOn ? rateNow() : 0) - platterRate) * Math.min(1, dt * (motorOn ? 6 : 2.2));
+    platterA = (platterA + platterRate * RPS * 360 * dt) % 360;
+    platterEl.style.transform = `rotate(${platterA}deg)`;
+    if (d && d.piece >= 0) {
+      recordEl.style.transform = `rotate(${(d.pos * RPS * 360) % 360}deg)`;
+      const f = d.dur ? Math.min(1, d.pos / d.dur) : 0;
+      armEl.style.transform = `rotate(${ARM_OUT + (ARM_IN - ARM_OUT) * f}deg)`;
+      recordEl.setAttribute('aria-valuenow', Math.round(f * 100));
+      maybeXfade();
+    } else if (current < 0) {
+      armEl.style.transform = `rotate(${ARM_REST}deg)`;
+    }
+    requestAnimationFrame(frame);
+  })(performance.now());
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ' && document.body.classList.contains('deck-on') && !e.target.closest('button, [role="slider"]')) { startBtn.click(); e.preventDefault(); }
+  });
 
   /* ----- pointer: tap anywhere on the wall; tap or swipe the top of the pile ----- */
   let drag = null, raf = 0;
   root.addEventListener('pointerdown', e => {
-    if (e.target.closest('.back, .label, .pitch')) return;
+    if (e.target.closest('.back, .label, .nowplaying')) return;
     // pile: a swipe anywhere moves the top picture; a tap has to land on it
     const top = order[order.length - 1];
     const i = mode === 'pile' ? top : pieceAt(e.clientX, e.clientY);
@@ -647,10 +918,10 @@ body.screwed .lean{opacity:1}
       if (d.back != null) return goBack(d.back, d.moved && d.dx > 70);
       if (d.moved && d.dx < -70) return toss(d.i);
       el.style.translate = ''; el.style.rotate = '';
-      if (!d.moved && d.onIt) toggle(d.i);
+      if (!d.moved && d.onIt) pickRecord(d.i);
       return;
     }
-    if (mode === 'wall' && d.i >= 0 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) toggle(d.i);
+    if (mode === 'wall' && d.i >= 0 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 10) pickRecord(d.i);
   });
   root.addEventListener('pointercancel', () => { if (drag && drag.i >= 0) { const el = els[drag.i]; el.classList.remove('dragging'); el.style.translate = ''; el.style.rotate = ''; if (drag.back != null) goBack(drag.back, false); } drag = null; });
 
@@ -679,26 +950,15 @@ body.screwed .lean{opacity:1}
     }
   }
 
-  // tapping the title label brings the playing picture back to the top of the pile
-  label.addEventListener('click', () => {
-    if (mode !== 'pile' || current < 0 || order[order.length - 1] === current) return;
-    const el = els[current];
-    order = [...order.filter(k => k !== current), current];
-    el.classList.add('dragging'); el.style.zIndex = 999;
-    el.style.translate = `${-innerWidth * 1.1}px 0px`; el.style.rotate = '-22deg';
-    el.offsetWidth; el.classList.remove('dragging');
-    requestAnimationFrame(() => { el.style.translate = ''; el.style.rotate = ''; layout(); });
-  });
+  // tapping the title label (or the pill) goes back to the turntable
+  label.addEventListener('click', () => openDeck(true));
+  $('[data-nowplaying]').addEventListener('click', () => openDeck(true));
 
   addEventListener('resize', layout);
   pileQuery.addEventListener('change', layout);
-  collage = { open() { loadImages(); layout(); } };
+  collage = { open() { loadImages(); layout(); openDeck(current >= 0); } };
   if (view === 'music') collage.open();
 
-  if ('mediaSession' in navigator) {
-    navigator.mediaSession.setActionHandler('play', () => audio.play());
-    navigator.mediaSession.setActionHandler('pause', () => { endFade(); audio.pause(); });
-  }
 })();
 </script>
 </body>
