@@ -39,7 +39,7 @@ body{
   display:grid; grid-template-rows:auto 1fr auto; height:100dvh; overflow:hidden;
   padding-top:env(safe-area-inset-top,0px);
 }
-body>*:not(.bg):not(.collage){position:relative; z-index:1}
+body>*:not(.bg):not(.collage):not(.deck):not(.lean){position:relative; z-index:1}
 .top{z-index:6!important; pointer-events:none}   /* only the Back button inside takes taps */
 
 /* blurred portrait backdrop, shown on every section except home */
@@ -252,7 +252,16 @@ body[data-view="music"].deck-on .collage{opacity:0; visibility:hidden; transitio
 .startstop:active{transform:translateY(2px); box-shadow:0 1px 0 #0a0a0a, 0 2px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12)}
 .startstop.on{color:#fff}
 .startstop.on::before{content:""; display:inline-block; width:.45rem; height:.45rem; margin-right:.4rem; border-radius:50%; background:#ff4d3d; box-shadow:0 0 8px #ff4d3d; vertical-align:.05em}
-.knobs{display:flex; gap:1.25rem; margin-left:auto}
+.knobs{display:flex; align-items:center; gap:1.25rem; margin-left:auto}
+.fxbtn{
+  height:2.6rem; padding:0 .9rem; border-radius:4px; font-size:.72rem; letter-spacing:.06em; color:#bdbdbd;
+  background:linear-gradient(#3a3a3a, #232323); box-shadow:0 3px 0 #0a0a0a, 0 5px 10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12);
+  transition:transform .08s, box-shadow .08s;
+}
+.fxbtn:active{transform:translateY(2px); box-shadow:0 1px 0 #0a0a0a, 0 2px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12)}
+.fxbtn::before{content:""; display:inline-block; width:.45rem; height:.45rem; margin-right:.45rem; border-radius:50%; background:#3a2a10; vertical-align:.05em}
+.fxbtn[aria-pressed="true"]{color:#fff}
+.fxbtn[aria-pressed="true"]::before{background:#ffb02e; box-shadow:0 0 8px #ffb02e}
 .knob{display:grid; justify-items:center; gap:.3rem; touch-action:none; cursor:ns-resize}
 .knob:focus-visible{outline:2px solid rgba(255,255,255,.7); outline-offset:4px; border-radius:6px}
 .dial{position:relative; width:3rem; height:3rem; border-radius:50%;
@@ -415,12 +424,10 @@ body.screwed .lean{opacity:1}
     <div class="bottom">
       <button class="startstop" type="button" data-start aria-pressed="false">START</button>
       <div class="knobs">
-        <div class="knob" data-knob="filter" tabindex="0" role="slider" aria-label="Filter: left muffles, right thins" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0">
+        <div class="knob" data-knob="filter" tabindex="0" role="slider" aria-label="Low-pass filter: turn up to muffle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="dial"><i></i></div><span class="cap-label">FILTER</span>
         </div>
-        <div class="knob" data-knob="reverb" tabindex="0" role="slider" aria-label="Reverb amount" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-          <div class="dial"><i></i></div><span class="cap-label">REVERB</span>
-        </div>
+        <button class="fxbtn" type="button" data-reverb aria-pressed="false">REVERB</button>
       </div>
     </div>
   </div>
@@ -640,7 +647,7 @@ body.screwed .lean{opacity:1}
     const url = URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' }));
     ready = ctx.audioWorklet.addModule(url).then(() => {
       fxHP = ctx.createBiquadFilter(); fxHP.type = 'highpass'; fxHP.frequency.value = 10; fxHP.Q.value = 1.4;
-      fxLP = ctx.createBiquadFilter(); fxLP.type = 'lowpass'; fxLP.frequency.value = 20000; fxLP.Q.value = 1.4;
+      fxLP = ctx.createBiquadFilter(); fxLP.type = 'lowpass'; fxLP.frequency.value = 20000; fxLP.Q.value = .7;
       const conv = ctx.createConvolver(); conv.buffer = impulse();
       dryG = ctx.createGain(); wetG = ctx.createGain(); wetG.gain.value = 0;
       fxHP.connect(fxLP); fxLP.connect(dryG).connect(ctx.destination); fxLP.connect(conv).connect(wetG).connect(ctx.destination);
@@ -774,23 +781,20 @@ body.screwed .lean{opacity:1}
     setTempo(0);
   })();
 
-  /* knobs: drag up/down (or left/right), double-tap to reset */
+  /* filter knob: drag up/down (or left/right), double-tap to open it back up */
   const knobs = {};
   $$('[data-knob]').forEach(el => {
-    const kind = el.dataset.knob, min = kind === 'filter' ? -1 : 0;
+    const kind = el.dataset.knob, min = 0;
     let v = 0, start = null;
     const set = nv => {
-      v = Math.max(min, Math.min(1, nv)); if (kind === 'filter' && Math.abs(v) < .04) v = 0;
-      $('i', el).style.transform = `rotate(${(kind === 'filter' ? v : v * 2 - 1) * 135}deg)`;
+      v = Math.max(min, Math.min(1, nv)); if (v < .02) v = 0;
+      $('i', el).style.transform = `rotate(${(v * 2 - 1) * 135}deg)`;
       el.setAttribute('aria-valuenow', Math.round(v * 100));
       if (!ctx || !fxLP) return;
       const t = ctx.currentTime;
-      if (kind === 'filter') {
-        fxLP.frequency.setTargetAtTime(v < 0 ? 20000 * Math.pow(250 / 20000, -v) : 20000, t, .03);
-        fxHP.frequency.setTargetAtTime(v > 0 ? 20 * Math.pow(2500 / 20, v) : 10, t, .03);
-      } else {
-        wetG.gain.setTargetAtTime(v * .9, t, .05); dryG.gain.setTargetAtTime(1 - v * .3, t, .05);
-      }
+      // low-pass only: fully left is wide open, turning right closes it down to 180 Hz; resonance rises as it closes
+      fxLP.frequency.setTargetAtTime(v ? 20000 * Math.pow(180 / 20000, v) : 20000, t, .03);
+      fxLP.Q.setTargetAtTime(v ? 4 + v * 4 : .7, t, .05);
     };
     knobs[kind] = { set, get: () => v };
     el.addEventListener('pointerdown', e => { start = { x: e.clientX, y: e.clientY, v }; el.setPointerCapture(e.pointerId); audioUp().catch(() => {}); });
@@ -802,6 +806,15 @@ body.screwed .lean{opacity:1}
       if (['ArrowDown', 'ArrowLeft'].includes(e.key)) { set(v - .05); e.preventDefault(); }
     });
     set(0);
+  });
+
+  /* reverb: one button, on or off */
+  const revBtn = $('[data-reverb]'); let reverbOn = false;
+  revBtn.addEventListener('click', async () => {
+    try { await audioUp(); } catch { return; }
+    reverbOn = !reverbOn; revBtn.setAttribute('aria-pressed', reverbOn);
+    const t = ctx.currentTime;
+    wetG.gain.setTargetAtTime(reverbOn ? .55 : 0, t, .08); dryG.gain.setTargetAtTime(reverbOn ? .85 : 1, t, .08);
   });
 
   /* the record: grab it and the music follows your hand, forwards or backwards; let go and the motor takes it back */
