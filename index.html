@@ -522,19 +522,44 @@ body.screwed .lean{opacity:1}
   const pitchIn = $('#pitch'), pitchOut = $('[data-pitch-out]'), pitchBox = $('[data-pitch]');
   const CHOP_BELOW = 0.76;
   let rate = 1, nextChop = 0;
+  // iOS Safari stalls when an audio element's speed is changed many times a second while it plays through
+  // Web Audio, and only recovers after a pause/play. So: never let pitch be preserved (set once, up front),
+  // update the speed at most ~8 times a second while dragging, and on release re-start the live deck at the
+  // same spot under a tiny volume dip, which is the same pause/play that fixed it by hand.
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  decks.forEach(d => { d.preservesPitch = false; d.mozPreservesPitch = false; d.webkitPreservesPitch = false; });
   function applyRate(d) {
-    d.preservesPitch = false; d.mozPreservesPitch = false; d.webkitPreservesPitch = false;   // let the pitch drop with the tempo
+    if (Math.abs(d.playbackRate - rate) < .001 && d.defaultPlaybackRate === rate) return;
     d.defaultPlaybackRate = rate; d.playbackRate = rate;
   }
-  pitchIn.addEventListener('input', () => {
-    rate = +pitchIn.value;
-    decks.forEach(applyRate);
+  let lastApply = 0, applyTimer = 0;
+  function applyNow() { clearTimeout(applyTimer); lastApply = performance.now(); decks.forEach(applyRate); }
+  function kick() {                       // iOS: pause and resume the playing deck so the new speed takes hold
+    const d = audio;
+    if (!IOS || d.paused || fading || chopping) return;
+    const k = decks.indexOf(d), g = gains[k] && gains[k].gain, t0 = d.currentTime;
+    if (g) { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .02); }
+    setTimeout(() => {
+      d.pause(); applyRate(d); d.currentTime = t0;
+      d.play().catch(() => {}).finally(() => {
+        if (g) { const t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + .06); }
+      });
+    }, 25);
+  }
+  function updateUI() {
     pitchOut.textContent = rate >= .999 ? '0%' : `−${Math.round((1 - rate) * 100)}%`;
     pitchBox.classList.toggle('slow', rate < .999);
     pitchBox.classList.toggle('chop', rate <= CHOP_BELOW);
     document.body.classList.toggle('screwed', rate <= CHOP_BELOW);
     if (rate <= CHOP_BELOW && !nextChop) nextChop = performance.now() + 2500;
+  }
+  pitchIn.addEventListener('input', () => {
+    rate = +pitchIn.value; updateUI();
+    const wait = 120 - (performance.now() - lastApply);            // throttle speed changes while dragging
+    clearTimeout(applyTimer);
+    if (wait <= 0) applyNow(); else applyTimer = setTimeout(applyNow, wait);
   });
+  pitchIn.addEventListener('change', () => { rate = +pitchIn.value; updateUI(); applyNow(); kick(); });   // fader released
   ['pointerdown', 'touchstart'].forEach(t => pitchBox.addEventListener(t, e => e.stopPropagation(), { passive: true }));
   // Chops, modeled on five chopped & screwed tracks: most chops run back a whole bar on a bar line and often
   // repeat it once or twice; some run back two bars; some are quick half-beat stutters. They come in bursts with
